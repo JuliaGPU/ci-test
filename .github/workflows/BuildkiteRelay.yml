@@ -1,7 +1,7 @@
 name: Buildkite relay
 on:
   workflow_run:
-    workflows: ["Buildkite gate"]
+    workflows: ["Buildkite approval"]
     types: [completed]
 permissions:
   contents: read
@@ -9,7 +9,7 @@ permissions:
   statuses: write
 jobs:
   relay:
-    uses: maleadt/buildkite-pr-gate/.github/workflows/relay.yml@main
+    uses: maleadt/buildkite-pr-relay/.github/workflows/relay.yml@main
     with:
       pipeline: tb-scratch-ci-gate
     secrets:
