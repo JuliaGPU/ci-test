@@ -11,7 +11,7 @@ permissions:
   statuses: write
 jobs:
   relay:
-    uses: maleadt/buildkite-pr-relay/.github/workflows/relay.yml@main
+    uses: maleadt/buildkite-pr-relay/.github/workflows/relay.yml@v1
     with:
       pipeline: tb-scratch-ci-gate
     secrets:
