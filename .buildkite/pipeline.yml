@@ -1,0 +1,4 @@
+steps:
+  - command: "echo ok"
+    agents:
+      queue: "tb-scratch-nonexistent"

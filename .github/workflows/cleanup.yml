@@ -1,0 +1,25 @@
+# Deletes the ci/pr-<N>-* branches of a closed PR. pull_request_target runs from
+# the base branch; it never checks out or runs PR code.
+name: GPU CI cleanup
+
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - run: |
+          set -euo pipefail
+          gh api "repos/$REPO/git/matching-refs/heads/ci/pr-$PR-" --jq '.[].ref' |
+            while read -r ref; do
+              gh api -X DELETE "repos/$REPO/git/${ref#refs/}" && echo "deleted $ref"
+            done

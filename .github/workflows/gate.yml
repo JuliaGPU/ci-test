@@ -1,0 +1,19 @@
+# Runs on every PR event. For fork PRs from contributors that require approval
+# (repo setting "Require approval for all external contributors"), GitHub holds
+# this run until a maintainer clicks "Approve workflows to run". Its successful
+# completion is what relay.yml acts on. It must stay trivial: it executes in the
+# context of PR code (with a read-only token and no secrets).
+name: GPU CI gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  gate:
+    name: GPU CI gate
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "approved"

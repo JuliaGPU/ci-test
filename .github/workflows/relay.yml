@@ -1,0 +1,95 @@
+# Hands the commit of an approved (i.e. successfully completed) "GPU CI gate" run
+# to Buildkite by pushing it to a first-party branch `ci/pr-<N>-<shortsha>`.
+#
+# Runs from the default branch with a write token, so it must never check out,
+# build or otherwise execute PR content. Every value derived from the PR is
+# attacker-controlled: pass them through env, never interpolate into scripts.
+name: GPU CI relay
+
+on:
+  workflow_run:
+    workflows: ["GPU CI gate"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: gpu-ci-relay-${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  relay:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Find the pull request
+        id: pr
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad sha"; exit 1; }
+          # workflow_run.pull_requests is empty for fork PRs, so look the PR up
+          # by its current head. Requiring head.sha == SHA also rejects runs
+          # for commits that are no longer the PR head.
+          nums=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
+                   --jq ".[] | select(.head.sha == \"$SHA\" and .head.repo.full_name == \"$HEAD_REPO\" and .base.ref == \"$DEFAULT_BRANCH\") | .number")
+          count=$(printf '%s' "$nums" | grep -c . || true)
+          if [ "$count" -ne 1 ]; then
+            echo "::error::expected exactly one open PR with head $SHA from $HEAD_REPO, found $count"
+            exit 1
+          fi
+          echo "number=$nums" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the commit (no checkout)
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+          git init -q --bare relay.git
+          cd relay.git
+          git config http.https://github.com/.extraheader \
+            "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git remote add origin "https://github.com/$REPO"
+          # Trees only, no blobs: enough to list changed paths, and nothing of
+          # the PR's content ever lands on disk as files.
+          git fetch -q --filter=blob:none --no-tags origin \
+            "+refs/heads/$DEFAULT_BRANCH:refs/remotes/origin/base" \
+            "+refs/pull/$PR/head:refs/remotes/origin/pr"
+          [ "$(git rev-parse refs/remotes/origin/pr)" = "$SHA" ] || {
+            echo "::error::refs/pull/$PR/head moved away from $SHA"; exit 1; }
+
+      - name: Refuse workflow changes
+        working-directory: relay.git
+        run: |
+          set -euo pipefail
+          base=$(git merge-base refs/remotes/origin/base "$SHA")
+          changed=$(git diff --name-only "$base" "$SHA" -- .github/workflows .github/actions)
+          if [ -n "$changed" ]; then
+            echo "::error::PR changes GitHub workflows; not relaying to Buildkite:"
+            printf '%s\n' "$changed"
+            exit 1
+          fi
+
+      - name: Push ci/pr branch
+        working-directory: relay.git
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+          branch="ci/pr-$PR-${SHA:0:12}"
+          git push -q origin "$SHA:refs/heads/$branch"
+          echo "pushed $SHA to $branch" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Retire branches of older approved commits of this PR.
+          gh api "repos/$REPO/git/matching-refs/heads/ci/pr-$PR-" --jq '.[].ref' |
+            while read -r ref; do
+              [ "$ref" = "refs/heads/$branch" ] && continue
+              gh api -X DELETE "repos/$REPO/git/${ref#refs/}" && echo "deleted $ref"
+            done
