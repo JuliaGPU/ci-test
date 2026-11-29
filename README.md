@@ -1,5 +1,24 @@
 # ci-test
 
-Scratch prototype (maleadt): GitHub Actions approve-and-run gate that relays
-approved PR commits to Buildkite via first-party `ci/pr-<N>-<sha>` branches.
-Not a real package. Safe to delete.
+Tests [maleadt/buildkite-pr-relay](https://github.com/maleadt/buildkite-pr-relay): an approved fork PR
+should get a build in the Buildkite pipeline `tb-scratch-ci-gate`. Not a package; safe to delete.
+
+| File | Purpose |
+|---|---|
+| `.github/workflows/BuildkiteApproval.yml` | Runs `true`. GitHub holds this run on outside contributors' PRs until a maintainer approves it. |
+| `.github/workflows/BuildkiteRelay.yml` | When a *Buildkite approval* run completes, calls the relay, which checks it and creates a Buildkite PR build of its commit. |
+| `.buildkite/pipeline.yml` | One `echo ok` step on `tb-scratch-nonexistent`, a queue without agents, so the step never runs. |
+
+Settings:
+- **GitHub:** fork PR workflows require approval for all external contributors.
+- **Secret:** `BUILDKITE_TOKEN`, a repository secret with `read_builds` and `write_builds`. It
+  overrides the JuliaGPU organization secret of the same name, which can't create builds.
+- **Buildkite:** the pipeline builds no PRs and no forks by itself.
+
+To try it, from an account outside JuliaGPU:
+1. Open a fork PR against `main` that changes only `README.md`. Its *Buildkite approval*
+   run waits for approval.
+2. Approve it. The `Buildkite PR relay` status links to the new build in
+   `tb-scratch-ci-gate`.
+3. Push a change to `.buildkite/` and approve again. The relay posts a failing status for
+   that commit and creates no build.

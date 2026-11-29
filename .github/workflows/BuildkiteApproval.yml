@@ -1,3 +1,5 @@
+# Runs `true`. GitHub holds this run on outside contributors' PRs until a maintainer
+# approves it; BuildkiteRelay.yml then acts on the completed run.
 name: Buildkite approval
 on:
   pull_request:
