@@ -91,5 +91,5 @@ jobs:
           gh api "repos/$REPO/git/matching-refs/heads/ci/pr-$PR-" --jq '.[].ref' |
             while read -r ref; do
               [ "$ref" = "refs/heads/$branch" ] && continue
-              gh api -X DELETE "repos/$REPO/git/${ref#refs/}" && echo "deleted $ref"
+              gh api -X DELETE "repos/$REPO/git/$ref" </dev/null && echo "deleted $ref"
             done
