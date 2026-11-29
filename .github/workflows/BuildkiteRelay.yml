@@ -13,4 +13,4 @@ jobs:
     with:
       pipeline: tb-scratch-ci-gate
     secrets:
-      buildkite-token: ${{ secrets.BUILDKITE_TOKEN }}
+      buildkite-token: ${{ secrets.BUILDKITE_GATE_TOKEN }}
