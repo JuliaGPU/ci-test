@@ -1,5 +1,5 @@
-# When a "Buildkite approval" run completes, the relay checks it and creates a Buildkite
-# PR build of its commit. See https://github.com/maleadt/buildkite-pr-relay.
+# When a "Buildkite approval" run completes, the relay creates a Buildkite PR build if
+# it was an approved fork-PR run. See https://github.com/maleadt/buildkite-pr-relay.
 name: Buildkite relay
 on:
   workflow_run:
