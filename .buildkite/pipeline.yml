@@ -1,3 +1,4 @@
+# No agents serve this queue, so the step never runs.
 steps:
   - command: "echo ok"
     agents:
