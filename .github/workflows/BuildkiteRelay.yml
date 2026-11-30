@@ -1,6 +1,6 @@
 # When a "Buildkite approval" run completes, the relay mirrors an approved fork-PR commit
 # to the branch ci/pr-<N>, which Buildkite builds. The schedule deletes the branches of
-# closed PRs. See https://github.com/maleadt/buildkite-pr-relay.
+# closed PRs. See https://github.com/JuliaCI/buildkite-pr-relay.
 name: Buildkite relay
 on:
   workflow_run:
@@ -15,6 +15,6 @@ permissions:
   statuses: write
 jobs:
   relay:
-    uses: maleadt/buildkite-pr-relay/.github/workflows/relay.yml@v2
+    uses: JuliaCI/buildkite-pr-relay/.github/workflows/relay.yml@v2
     with:
       pipeline: tb-scratch-ci-gate

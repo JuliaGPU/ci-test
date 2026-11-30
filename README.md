@@ -1,6 +1,6 @@
 # ci-test
 
-Tests [maleadt/buildkite-pr-relay](https://github.com/maleadt/buildkite-pr-relay): an approved fork PR
+Tests [JuliaCI/buildkite-pr-relay](https://github.com/JuliaCI/buildkite-pr-relay): an approved fork PR
 should get a build in the Buildkite pipeline `tb-scratch-ci-gate`. Not a package; safe to delete.
 
 | File | Purpose |
