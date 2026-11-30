@@ -1,18 +1,20 @@
-# When a "Buildkite approval" run completes, the relay creates a Buildkite PR build if
-# it was an approved fork-PR run. See https://github.com/maleadt/buildkite-pr-relay.
+# When a "Buildkite approval" run completes, the relay mirrors an approved fork-PR commit
+# to the branch ci/pr-<N>, which Buildkite builds. The schedule deletes the branches of
+# closed PRs. See https://github.com/maleadt/buildkite-pr-relay.
 name: Buildkite relay
 on:
   workflow_run:
     workflows: ["Buildkite approval"]
     types: [completed]
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pull-requests: read
   statuses: write
 jobs:
   relay:
-    uses: maleadt/buildkite-pr-relay/.github/workflows/relay.yml@v1
+    uses: maleadt/buildkite-pr-relay/.github/workflows/relay.yml@tb/mirror
     with:
       pipeline: tb-scratch-ci-gate
-    secrets:
-      buildkite-token: ${{ secrets.BUILDKITE_TOKEN }}
