@@ -3,3 +3,5 @@ steps:
   - command: "echo ok"
     agents:
       queue: "tb-scratch-nonexistent"
+  - command: "echo extra"
+    agents: {queue: "tb-scratch-nonexistent"}
